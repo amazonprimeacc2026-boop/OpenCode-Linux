@@ -2,12 +2,21 @@
   "name": "OpenCode Linux",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
   "postCreateCommand": "npm install -g opencode-ai",
-  "postAttachCommand": "opencode service start",
   "customizations": {
     "vscode": {
       "settings": {
         "terminal.integrated.defaultProfile.linux": "bash"
       }
     }
-  }
+  },
+  "forwardPorts": [
+    4097
+  ],
+  "portsAttributes": {
+    "4097": {
+      "label": "OpenCode",
+      "onAutoForward": "notify"
+    }
+  },
+  "postStartCommand": "bash .devcontainer/start-opencode.sh"
 }
