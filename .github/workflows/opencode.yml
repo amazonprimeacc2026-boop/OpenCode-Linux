@@ -9,7 +9,7 @@ on:
       model:
         description: "OpenCode model ID"
         required: true
-        default: "opencode/big-pickle"
+        default: "opencode/deepseek-v4.1-flash-free"
         type: string
 permissions:
   contents: read
