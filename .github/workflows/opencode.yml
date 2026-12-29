@@ -1,0 +1,53 @@
+name: OpenCode Agent
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: "What should the coding agent do?"
+        required: true
+        type: string
+      model:
+        description: "OpenCode model ID"
+        required: true
+        default: "opencode/big-pickle"
+        type: string
+permissions:
+  contents: read
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install OpenCode and build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build
+          npm install -g opencode-ai
+          opencode --version
+      - name: Run coding agent
+        env:
+          AGENT_PROMPT: ${{ inputs.prompt }}
+          AGENT_MODEL: ${{ inputs.model }}
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+        run: |
+          set -o pipefail
+          opencode run --model "$AGENT_MODEL" "$AGENT_PROMPT" | tee /tmp/opencode-output.txt
+      - name: Collect project files
+        if: always()
+        run: |
+          mkdir -p /tmp/agent-result
+          git diff > /tmp/agent-result/changes.patch
+          cp /tmp/opencode-output.txt /tmp/agent-result/ 2>/dev/null || true
+          tar --exclude=.git --exclude=node_modules -czf /tmp/agent-result/project.tar.gz .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: opencode-result
+          path: /tmp/agent-result
+          retention-days: 3
